@@ -57,6 +57,7 @@ export function cleanJournalClipboardHtml(html: string): string {
     ADD_FORBID_CONTENTS: activeTags,
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!fragment) throw new Error("Clipboard cleanup is unavailable.");
   const doc = fragment.ownerDocument;
   const output = doc.createElement("div");
 
