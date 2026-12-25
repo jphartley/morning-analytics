@@ -74,7 +74,7 @@ The project began as a minimal MVP (paste text → get analysis + 4 images, stat
 - Unified visual identity across auth pages and main app
 
 **Deployment Readiness**
-- Node 22 LTS pinned (.nvmrc + engines field)
+- Node 26 Active LTS pinned (.nvmrc + engines field)
 - Self-contained app directory (prompts bundled inside /app)
 - Environment variable configuration for localhost and cloud (Railway)
 - Mock mode for development without external API calls

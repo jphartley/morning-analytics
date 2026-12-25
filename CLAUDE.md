@@ -55,8 +55,8 @@ To keep both working:
   - `/app/.nvmrc`
   - `/app/package.json` (`engines.node`)
   - `/app/package-lock.json` root `engines.node`
-- Select latest stable Node 22.x with minimum 22.23.4: both .nvmrc files contain
-  `22`, and app engines declare `>=22.23.4 <23`. Preserve `/app/mise.toml`'s
+- Select latest stable Node 26.x Active LTS with minimum 26.15.0: both .nvmrc files contain
+  `26`, and app engines declare `>=26.15.0 <27`. Preserve `/app/mise.toml`'s
   Node-only release-age exception so Railpack can install fresh security patches.
   Verify actual process versions, not just the Railway summary. Follow
   `/docs/node-runtime-runbook.md`, including its Console PATH fallback.

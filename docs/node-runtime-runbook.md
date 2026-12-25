@@ -1,11 +1,12 @@
-# Node 22 local-runtime runbook
+# Node 26 local-runtime runbook
 
 Use this runbook when setting up a new Mac or verifying that this repository is
 running under its pinned Node.js runtime. The application is currently pinned to
-the latest available stable Node 22.x release, with a security minimum of
-22.23.4. Both root and app `.nvmrc` files select `22`; `app/package.json` and
-the root package metadata in `app/package-lock.json` declare `>=22.23.4 <23`.
-This allows newer 22.x patches while excluding older vulnerable releases and
+the latest available stable Node 26.x Active Long-Term Support (LTS) release,
+with a security minimum of 26.15.0. Both root and app `.nvmrc` files select
+`26`; `app/package.json` and the root package metadata in
+`app/package-lock.json` declare `>=26.15.0 <27`.
+This allows newer 26.x patches while excluding older vulnerable releases and
 unreviewed major upgrades.
 
 ## Install `nvm` on macOS
@@ -56,16 +57,16 @@ nvm use
 node --version
 ```
 
-The version must be 22.23.4 or later within 22.x. An older Node 22 release does
+The version must be 26.15.0 or later within 26.x. An older Node 26 release does
 not meet the security minimum. On later terminal sessions, run `nvm use`
 from `app/` before installing dependencies, testing, building, or starting the
 development server. `nvm` does not switch automatically on `cd` by default.
 
 `nvm use` selects an installed runtime; it does not download a newer release.
-Run `nvm install 22` when refreshing the local runtime. Existing running Railway
+Run `nvm install 26` when refreshing the local runtime. Existing running Railway
 services also require a fresh build/deployment to adopt a newer runtime.
 
-Install a clean dependency tree after selecting the patched Node 22 runtime:
+Install a clean dependency tree after selecting the patched Node 26 runtime:
 
 ```zsh
 npm ci
@@ -93,8 +94,8 @@ npm run dev
 ```
 
 Open `http://localhost:3000` and perform the relevant manual smoke test. A
-successful baseline on this project is a stable Node 22 version at or above
-22.23.4, passing tests, passing lint, and a successful production build.
+successful baseline on this project is a stable Node 26 version at or above
+26.15.0, passing tests, passing lint, and a successful production build.
 
 From the repository root, verify the runtime-selection boundary tests without
 creating queue state:
@@ -104,7 +105,7 @@ node --test scripts/node-runtime.test.mjs
 ```
 
 Runtime readiness checks the actual child-command version against the engine
-minimum. If PATH is unsuitable, the existing helper tries `fnm` for the 22 line
+minimum. If PATH is unsuitable, the existing helper tries `fnm` for the 26 line
 and checks that selected version too.
 
 `npm run build` validates required Supabase configuration while prerendering.
@@ -135,7 +136,7 @@ run local verification and verify the Railway deployment. Follow the registry
 and deployment guidance in `docs/railway-deployment-plan.md`.
 
 Record the actual Node version used during the build and in the running service
-after redeployment. Both must be stable 22.x releases at or above 22.23.4.
+after redeployment. Both must be stable 26.x releases at or above 26.15.0.
 Declarations and a successful local build alone do not establish the runtime of
 an existing production deployment. Use the same patched runtime for validation
 commands and repository-root admin scripts.
@@ -147,7 +148,7 @@ label. npm engine warnings alone do not enforce the required runtime floor.
 
 Railpack generates a system Mise configuration with minimum_release_age = "14d".
 During installation, that policy excluded the newly released Node security patch
-from the rolling 22 selection. The correction is committed in
+from the rolling 26 selection. The correction is committed in
 [`app/mise.toml`](../app/mise.toml), inside Railway's app build root:
 
 ```toml
@@ -156,7 +157,7 @@ minimum_release_age_excludes = ["node"]
 ```
 
 This makes fresh Node releases eligible immediately. Both .nvmrc files still
-select 22, and the app manifest/lockfile still declare >=22.23.4 <23. Other
+select 26, and the app manifest/lockfile still declare >=26.15.0 <27. Other
 Mise-managed tools retain the builder's release-age delay. This deliberately
 trades Node's waiting period for timely security patches; it does not disable
 the delay globally or change the project's npm dependency lockfiles. Local nvm
@@ -185,7 +186,7 @@ done
 
 These commands run inside the Railway Linux container and print only the commit,
 process names and versions. The npm/Next.js application processes and any Node
-selected by the Console must use stable 22.x at or above 22.23.4. A successful
+selected by the Console must use stable 26.x at or above 26.15.0. A successful
 build, Active
 status or dashboard version label does not replace this check. Reconnect the
 Console after a deployment so the evidence comes from the new container.

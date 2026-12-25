@@ -7,8 +7,8 @@
 **Builder**: Railpack v0.17.2
 
 **Historical snapshot:** Versions and runtime declarations below describe the
-February incident. The current runtime policy is latest stable Node 22.x with
-minimum 22.23.4 and a Node-only Mise release-age exception. See the
+February incident. The current runtime policy is latest stable Node 26.x Active
+LTS with minimum 26.15.0 and a Node-only Mise release-age exception. See the
 [Node runtime runbook](../node-runtime-runbook.md) for current configuration.
 Deployment-specific evidence is kept privately under the
 [publication policy](../publication-policy.md).

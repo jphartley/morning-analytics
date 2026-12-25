@@ -23,8 +23,8 @@ Repository control smoke test: this line verifies a small change can be committe
 
 ## Requirements
 
-- Latest stable Node.js 22.x, with minimum 22.23.4. Root/app `.nvmrc` files
-  select `22`; the app manifest and lockfile declare `>=22.23.4 <23`.
+- Latest stable Node.js 26.x Active LTS, with minimum 26.15.0. Root/app `.nvmrc` files
+  select `26`; the app manifest and lockfile declare `>=26.15.0 <27`.
   Follow the [Node runtime runbook](docs/node-runtime-runbook.md) for setup and
   Railway's Node-only release-age exception in `app/mise.toml`.
 - npm (or your preferred package manager).
@@ -133,7 +133,7 @@ npm run build
 npm run check:lockfile-registry
 ```
 
-Use stable Node 22.x at or above 22.23.4, following the runtime declarations in
+Use stable Node 26.x at or above 26.15.0, following the runtime declarations in
 the root/app `.nvmrc` files, app manifest and lockfile. If a change modifies
 `app/package-lock.json`, run
 `npm run check:lockfile-registry` before committing; if it fails, run
@@ -182,7 +182,7 @@ after explicit approval or in a dedicated hygiene change.
 
 - `docs/current-architecture.md`: data flow, system architecture, and code organization.
 - [Supabase CLI runbook](docs/supabase-cli-runbook.md): standard session-only database-password setup, production migration preview/push, and connection recovery.
-- [Node runtime runbook](docs/node-runtime-runbook.md): patched Node 22 setup, Railway release-age policy, and actual-process checks, including the Console PATH fallback.
+- [Node runtime runbook](docs/node-runtime-runbook.md): patched Node 26 setup, Railway release-age policy, and actual-process checks, including the Console PATH fallback.
 - [Railway deployment plan](docs/railway-deployment-plan.md): production deployment and environment-change verification.
 - [Publication policy](docs/publication-policy.md): what belongs in public Git and what must stay private.
 - `docs/gitleaks-runbook.md`: local secret-scanner setup, pre-commit protection, and release scanning.

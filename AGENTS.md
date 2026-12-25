@@ -11,7 +11,7 @@ Primary code is in `app/` (Next.js App Router + TypeScript):
 Specs and change artifacts are in `openspec/` (`specs/`, `changes/`, `changes/archive/`). Research/product docs are in `docs/`. Integration checks are in `validation/`. Admin scripts are in `scripts/`.
 
 ## Build, Test, and Development Commands
-From `app/` (latest stable Node 22.x, minimum 22.23.4; see `.nvmrc`):
+From `app/` (latest stable Node 26.x Active LTS, minimum 26.15.0; see `.nvmrc`):
 - `npm install`
 - `npm run dev` (localhost:3000)
 - `npm run build`
@@ -38,7 +38,7 @@ repeatedly stalled at `Initialising login role`. The operator enters the passwor
 in their own hidden Terminal prompt, then unsets it. Never request the value in
 chat, save it in an environment file or Railway, or read credential stores.
 
-For new-Mac Node setup or Node 22 verification, read
+For new-Mac Node setup or Node 26 verification, read
 `docs/node-runtime-runbook.md` before giving runtime instructions. It is the
 repository's canonical local `nvm`, dependency-install, build, and environment
 readiness workflow.
@@ -56,11 +56,11 @@ Local development may require a private npm registry (for example via `~/.npmrc`
   - Run `cd app && npm run check:lockfile-registry`
   - If it fails, run `cd app && npm run fix:lockfile-registry` and re-check
 - Keep app runtime pins aligned in these files:
-  - `.nvmrc` (root selector `22`)
+  - `.nvmrc` (root selector `26`)
   - `app/.nvmrc`
   - `app/package.json` (`engines.node`)
   - `app/package-lock.json` (root `packages[""].engines.node`)
-- Both selectors remain `22`; app engines must remain `>=22.23.4 <23` unless
+- Both selectors remain `26`; app engines must remain `>=26.15.0 <27` unless
   the supported policy is explicitly revised. Preserve `app/mise.toml`'s
   Node-only release-age exception: Railpack's default 14-day delay previously
   selected an older Node patch despite a newer build-summary label. Verify the

@@ -61,7 +61,7 @@ The system SHALL perform and enforce a first-class candidate setup step before c
 
 #### Scenario: Node runtime is enforced
 - **WHEN** the queue runs `npm ci`, lint, build, or dev server commands for the app
-- **THEN** the system uses the repo-pinned Node 22 runtime or fails before running the command with the current Node version, required Node version, and setup instruction
+- **THEN** the system uses the repo-pinned Node 26 runtime or fails before running the command with the current Node version, required Node version, and setup instruction
 
 #### Scenario: Local env files are prepared without leaking secrets
 - **WHEN** ignored local env files are needed by a candidate worktree

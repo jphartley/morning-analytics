@@ -11,5 +11,5 @@
   "readinessTimeoutMs": 30000,
   "readinessIntervalMs": 500,
   "allowPlanningCheckoutLanding": false,
-  "requiredNodeMajor": 22
+  "requiredNodeMajor": 26
 }

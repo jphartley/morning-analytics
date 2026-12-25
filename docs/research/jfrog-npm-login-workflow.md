@@ -3,7 +3,7 @@
 Updated: 26 October 2026.
 
 Use this for local npm registry authentication and lockfile cleanup. Select the
-repository's patched Node 22 runtime first; see the
+repository's patched Node 26 runtime first; see the
 [Node runbook](../node-runtime-runbook.md).
 
 ## Recover an expired JFrog login

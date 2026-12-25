@@ -1,8 +1,9 @@
 # App / Repo Hygiene For Queue Readiness
 
-**Runtime update, 24 October 2026:** The Node observations below are historical
-queue-run evidence. The current policy is latest stable 22.x, minimum 22.23.4;
-the runtime helper now checks the minimum and selected child-process version.
+**Runtime update, 25 December 2026:** The Node observations below are historical
+queue-run evidence. The current policy is latest stable 26.x Active LTS, minimum
+26.15.0; the runtime helper now checks the minimum and selected child-process
+version.
 Railway's Node-only release-age fix and actual-process checks are documented in
 the [Node runtime runbook](node-runtime-runbook.md). This update does not mark
 the other queue recommendations complete or opt into the queue workflow.
@@ -14,7 +15,7 @@ This document is the app/repo hygiene follow-up from the `add-welcome-empty-stat
 The queue architecture document owns queue mechanics. This document focuses on repository contracts that queue candidates rely on:
 
 - Clean app worktrees should have a predictable dependency setup path.
-- Candidate verification should use the repo-pinned Node 22 runtime.
+- Candidate verification should use the repo-pinned Node 26 runtime.
 - Build-time env requirements should be satisfied by documented safe values.
 - OpenSpec main specs should be structurally valid enough that archive can complete.
 

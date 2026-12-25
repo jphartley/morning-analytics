@@ -68,14 +68,14 @@ function loadConfig() {
     readinessTimeoutMs: 30000,
     readinessIntervalMs: 500,
     allowPlanningCheckoutLanding: false,
-    requiredNodeMajor: 22
+    requiredNodeMajor: 26
   });
   config.envFiles ||= ["app/.env.local", ".env.local"];
   config.logRoot ||= ".openspec-queue/logs";
   config.readinessTimeoutMs ||= 30000;
   config.readinessIntervalMs ||= 500;
   config.allowPlanningCheckoutLanding ??= false;
-  config.requiredNodeMajor ||= 22;
+  config.requiredNodeMajor ||= 26;
   return config;
 }
 
@@ -610,9 +610,9 @@ function nodeRuntimeRequirement(config) {
   const engine = readJson(path.join(repoRoot, "app", "package.json"), {}).engines?.node;
   const minimum = /^>=(\d+\.\d+\.\d+)\s+<(\d+)$/.exec(engine || "");
   const version = minimum ? parseNodeVersion(minimum[1]) : null;
-  if (!version || version[0] !== Number(config.requiredNodeMajor || 22)
+  if (!version || version[0] !== Number(config.requiredNodeMajor || 26)
     || Number(minimum[2]) !== version[0] + 1 || appPin !== String(version[0]) || rootPin !== appPin) {
-    throw new Error("Align root/app .nvmrc files to the supported Node major and app engines.node to an explicit minimum such as >=22.23.4 <23 before candidate setup.");
+    throw new Error("Align root/app .nvmrc files to the supported Node major and app engines.node to an explicit minimum such as >=26.15.0 <27 before candidate setup.");
   }
   return { requiredVersion: minimum[1], versionSelector: appPin };
 }

@@ -26,7 +26,7 @@ A push to `main` on GitHub is the production deploy. Railway builds that commit 
 | Directory Railway builds | `app/`, set as the service Root Directory. Docs and other repo folders are not the Next.js app |
 | Builder | Railway Railpack. It installs from the lockfile in that root, runs `npm run build`, then `npm start` |
 | Scripts | `app/package.json`: `"build": "next build"`, `"start": "next start"` |
-| Node.js | Latest stable 22.x, minimum 22.23.4; root/app `.nvmrc` select `22`, while app manifest and lockfile root engines declare `>=22.23.4 <23`. `app/mise.toml` exempts only Node from Railpack's release-age delay. |
+| Node.js | Latest stable 26.x Active LTS, minimum 26.15.0; root/app `.nvmrc` select `26`, while app manifest and lockfile root engines declare `>=26.15.0 <27`. `app/mise.toml` exempts only Node from Railpack's release-age delay. |
 | Public URL | `https://morning-analytics.ink` |
 | Registrar | Namecheap. Railway issues the HTTPS certificate |
 
@@ -109,9 +109,10 @@ Keep the Node.js pin aligned in the app root:
 - `package.json` `engines.node`
 - lockfile root `engines.node`
 
-For Morning Analytics, the selector is `22` and the engine minimum is
-`>=22.23.4 <23`. Preserve app/mise.toml's Node-only release-age exception:
-Railpack's 14-day delay previously installed 22.23.3 despite a 22.23.4 summary.
+For Morning Analytics, the selector is `26` and the engine minimum is
+`>=26.15.0 <27`. Preserve app/mise.toml's Node-only release-age exception:
+Railpack's 14-day delay previously installed an older Node patch despite a newer
+build-summary label.
 Disabling caching did not fix that mismatch. Follow the
 [Node runtime runbook](node-runtime-runbook.md) for the correction, actual-process
 verification and the Console fallback when node is not on PATH. Other projects

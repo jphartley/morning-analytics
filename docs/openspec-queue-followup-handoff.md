@@ -1,8 +1,8 @@
 # OpenSpec Queue Follow-Up Handoff
 
-**Runtime update, 24 October 2026:** References below to Node 22.x without a patch
+**Runtime update, 25 December 2026:** References below to Node 22.x without a patch
 floor describe the earlier validation run. Current selection/readiness requires
-stable 22.x at or above 22.23.4. See the
+stable 26.x Active LTS at or above 26.15.0. See the
 [Node runtime runbook](node-runtime-runbook.md) for local selection, Railway's
 release-age correction and process-version checks. Other queue findings remain
 separate from this runtime remediation.
