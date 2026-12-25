@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, useCallback, useEffect, useMemo, useRef } from "react";
-import { analyzeText, compareTextAnalyses, generateImages, saveAnalysis, regenerateImages, deleteAnalysis, updateMemory, TextAnalysisResponse, type BlindComparisonOption } from "@/lib/action-client";
+import { analyzeText, compareTextAnalyses, prepareModelComparisonMemory, runModelComparisonTurn, generateImages, saveAnalysis, regenerateImages, deleteAnalysis, updateMemory, TextAnalysisResponse, type BlindComparisonOption } from "@/lib/action-client";
 import { getAnalysisById } from "@/lib/analytics-storage-client";
 import { selectNeighborId } from "@/lib/history-neighbor";
 import { JournalInput } from "@/components/JournalInput";
@@ -27,6 +27,8 @@ import { WelcomeEmptyState } from "@/components/WelcomeEmptyState";
 import { FIRST_USE_COPY } from "@/lib/first-use-copy";
 import { MemoryDiagnosticsDrawer } from "@/components/MemoryDiagnosticsDrawer";
 import { assignBlindOptions, BlindMemoryComparison, type AssignedBlindOptions } from "@/components/BlindMemoryComparison";
+import { assignBlindModelSlots, BlindModelComparison, type BlindModelSlot } from "@/components/BlindModelComparison";
+import { GEMINI_MODELS } from "@/lib/models";
 import { ViewDensityControl } from "@/components/ViewDensityControl";
 import { ImageProviderPicker } from "@/components/ImageProviderPicker";
 import { useAuth } from "@/lib/useAuth";
@@ -47,11 +49,12 @@ import { getImageTrialCandidate } from "@/lib/image-providers/availability";
 import type { ImageProviderId } from "@/lib/image-providers/types";
 import type { MemoryContextItem } from "@/lib/memory-types";
 import {
-  DEFAULT_ANALYSIS_MEMORY_MODE,
-  dispatchAnalysisMemoryMode,
-  getEffectiveAnalysisMemoryMode,
-  type AnalysisMemoryMode,
+  DEFAULT_TEST_RUN_MODE,
+  DEFAULT_USE_MEMORY,
+  dispatchTestSubmission,
+  getEffectiveTestSubmission,
   type SingleAnalysisMemoryMode,
+  type TestRunMode,
 } from "@/lib/analysis-memory-mode";
 import {
   ImageDisplayGroup,
@@ -62,7 +65,7 @@ import {
   requiredImageCapacity,
 } from "@/lib/image-generation-types";
 
-type AppState = "idle" | "analyzing" | "comparison-ready" | "text-ready" | "complete" | "error" | "viewing-history";
+type AppState = "idle" | "analyzing" | "comparison-ready" | "model-comparison" | "text-ready" | "complete" | "error" | "viewing-history";
 
 interface HistoryViewData {
   id: string;
@@ -105,6 +108,11 @@ export default function Home() {
   const [journalText, setJournalText] = useState("");
   const [analysisResult, setAnalysisResult] = useState<TextAnalysisResponse | null>(null);
   const [blindOptions, setBlindOptions] = useState<AssignedBlindOptions | null>(null);
+  const [modelComparisonSlots, setModelComparisonSlots] = useState<BlindModelSlot[] | null>(null);
+  const [modelComparisonRevealed, setModelComparisonRevealed] = useState(false);
+  const [modelComparisonMemory, setModelComparisonMemory] = useState<MemoryContextItem[]>([]);
+  const [modelComparisonWarning, setModelComparisonWarning] = useState<string | null>(null);
+  const [modelComparisonUseMemory, setModelComparisonUseMemory] = useState(false);
   const [imageGroups, setImageGroups] = useState<ImageDisplayGroup[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -112,9 +120,8 @@ export default function Home() {
   const [selectedModel, setSelectedModel] = useState<string>(capabilities.modelId);
   const [selectedPersona, setSelectedPersona] = useState<AnalystPersona>(DEFAULT_ANALYST_PERSONA);
   const [viewMode, setViewMode] = useState<ViewDensityMode>(capabilities.defaultViewMode);
-  const [analysisMemoryMode, setAnalysisMemoryMode] = useState<AnalysisMemoryMode>(
-    DEFAULT_ANALYSIS_MEMORY_MODE
-  );
+  const [testRunMode, setTestRunMode] = useState<TestRunMode>(DEFAULT_TEST_RUN_MODE);
+  const [useMemory, setUseMemory] = useState(DEFAULT_USE_MEMORY);
   const [selectedImageProvider, setSelectedImageProvider] = useState<ImageGenerationSelection>(defaultImageProvider);
   const [isPending, startTransition] = useTransition();
 
@@ -141,6 +148,7 @@ export default function Home() {
   const [pendingRemovedId, setPendingRemovedId] = useState<string | null>(null);
   const [historyEntryIds, setHistoryEntryIds] = useState<string[]>([]);
   const newAnalysisButtonRef = useRef<HTMLButtonElement | null>(null);
+  const comparisonRunIdRef = useRef(0);
 
   useEffect(() => {
     const restoreTimer = window.setTimeout(() => {
@@ -234,6 +242,11 @@ export default function Home() {
     setSelectedHistoryId(null);
     setHistoryViewData(null);
     setBlindOptions(null);
+    setModelComparisonSlots(null);
+    setModelComparisonRevealed(false);
+    setModelComparisonMemory([]);
+    setModelComparisonWarning(null);
+    setModelComparisonUseMemory(false);
   };
 
   const completeChosenAnalysis = async (textResult: TextAnalysisResponse) => {
@@ -358,18 +371,92 @@ export default function Home() {
     });
   };
 
+  const handleBlindModelCompare = (comparisonUseMemory: boolean) => {
+    const runId = comparisonRunIdRef.current + 1;
+    comparisonRunIdRef.current = runId;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setError(null);
+    setSaveError(null);
+    setImageGroups([]);
+    setSelectedHistoryId(null);
+    setHistoryViewData(null);
+    setBlindOptions(null);
+    setModelComparisonRevealed(false);
+    setModelComparisonMemory([]);
+    setModelComparisonWarning(null);
+    setModelComparisonUseMemory(comparisonUseMemory);
+    setModelComparisonSlots(assignBlindModelSlots(GEMINI_MODELS));
+    setState("model-comparison");
+
+    void (async () => {
+      let memoryIds: string[] = [];
+      if (comparisonUseMemory) {
+        const prepared = await prepareModelComparisonMemory({ journalText });
+        if (comparisonRunIdRef.current !== runId) return;
+        if (!prepared.success) {
+          setModelComparisonWarning(prepared.error || "Contextual memory was unavailable, so this comparison continued without it.");
+        } else {
+          setModelComparisonMemory(prepared.memoryContext || []);
+          setModelComparisonWarning(prepared.memoryWarning || null);
+          memoryIds = (prepared.memoryContext || []).map((memory) => memory.id);
+        }
+      }
+
+      await Promise.all(GEMINI_MODELS.map(async (model) => {
+        const result = await runModelComparisonTurn({
+          journalText,
+          modelId: model.id,
+          persona: selectedPersona,
+          useMemory: comparisonUseMemory,
+          memoryIds,
+        });
+        if (comparisonRunIdRef.current !== runId) return;
+        setModelComparisonSlots((current) => current?.map((slot) => {
+          if (slot.model.id !== model.id) return slot;
+          if (!result.success) {
+            return {
+              ...slot,
+              status: "error",
+              error: result.error || "This model could not complete the analysis.",
+              durationMs: result.durationMs,
+            };
+          }
+          return {
+            ...slot,
+            status: "ready",
+            analysisText: result.analysisText,
+            imagePrompt: result.imagePrompt,
+            durationMs: result.durationMs,
+          };
+        }) || current);
+      }));
+    })();
+  };
+
   const handleAnalysisSubmit = () => {
-    const effectiveMode = getEffectiveAnalysisMemoryMode(
+    const submission = getEffectiveTestSubmission(
       viewMode,
       testViewEnabled,
-      analysisMemoryMode,
+      testRunMode,
+      useMemory,
       capabilities.contextualMemoryEnabled
     );
 
-    dispatchAnalysisMemoryMode(effectiveMode, {
+    dispatchTestSubmission(submission, {
       runSingle: handleAnalyze,
       runBlindComparison: handleBlindCompare,
+      runBlindModelComparison: handleBlindModelCompare,
     });
+  };
+
+  const handleModelComparisonBack = () => {
+    comparisonRunIdRef.current += 1;
+    setModelComparisonSlots(null);
+    setModelComparisonRevealed(false);
+    setModelComparisonMemory([]);
+    setModelComparisonWarning(null);
+    setModelComparisonUseMemory(false);
+    setState("idle");
   };
 
   const handleComparisonContinue = (option: BlindComparisonOption) => {
@@ -388,6 +475,12 @@ export default function Home() {
     setState("idle");
     setAnalysisResult(null);
     setBlindOptions(null);
+    setModelComparisonSlots(null);
+    setModelComparisonRevealed(false);
+    setModelComparisonMemory([]);
+    setModelComparisonWarning(null);
+    setModelComparisonUseMemory(false);
+    comparisonRunIdRef.current += 1;
     setImageGroups([]);
     setError(null);
     setSaveError(null);
@@ -402,6 +495,12 @@ export default function Home() {
     setJournalText("");
     setAnalysisResult(null);
     setBlindOptions(null);
+    setModelComparisonSlots(null);
+    setModelComparisonRevealed(false);
+    setModelComparisonMemory([]);
+    setModelComparisonWarning(null);
+    setModelComparisonUseMemory(false);
+    comparisonRunIdRef.current += 1;
     setImageGroups([]);
     setError(null);
     setSaveError(null);
@@ -645,8 +744,10 @@ export default function Home() {
             <div className="space-y-4">
               {isAdmin && isTestMode && (
                 <AnalysisMemoryModeControl
-                  value={analysisMemoryMode}
-                  onChange={setAnalysisMemoryMode}
+                  runMode={testRunMode}
+                  useMemory={useMemory}
+                  onRunModeChange={setTestRunMode}
+                  onUseMemoryChange={setUseMemory}
                   disabled={isPending}
                 />
               )}
@@ -656,6 +757,11 @@ export default function Home() {
                 onAnalyze={handleAnalysisSubmit}
                 disabled={isPending}
                 showWritingStats={isInsightOrTestMode}
+                actionLabel={isAdmin && isTestMode && testRunMode === "blind-models"
+                  ? "Compare 4 Models"
+                  : isAdmin && isTestMode && testRunMode === "blind-memory"
+                    ? "Compare analyses"
+                    : undefined}
               />
               {showWelcomeEmptyState && <WelcomeEmptyState />}
             </div>
@@ -681,6 +787,18 @@ export default function Home() {
               options={blindOptions}
               onContinue={handleComparisonContinue}
               onCancel={handleComparisonCancel}
+            />
+          )}
+
+          {state === "model-comparison" && modelComparisonSlots && (
+            <BlindModelComparison
+              slots={modelComparisonSlots}
+              revealed={modelComparisonRevealed}
+              useMemory={modelComparisonUseMemory}
+              memoryContext={modelComparisonMemory}
+              memoryWarning={modelComparisonWarning}
+              onReveal={() => setModelComparisonRevealed(true)}
+              onBack={handleModelComparisonBack}
             />
           )}
 

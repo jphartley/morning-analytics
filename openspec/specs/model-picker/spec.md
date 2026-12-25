@@ -5,18 +5,19 @@ Enable users to choose which supported Gemini model powers journal analysis.
 ## Requirements
 
 ### Requirement: Display model selection options
-The system SHALL display a model picker with the three current Gemini text-model options only to administrators in Insights and Test/Debug, with each option showing its display name and trade-off description. The system SHALL hide the picker in administrator Quiet while preserving and applying the selected administrator model. The system SHALL not display model selection to normal users and SHALL use Gemini 3.1 Pro Preview for their analyses.
+The system SHALL display a model picker with the four current Gemini text-model options only to administrators in Insights and Test/Debug, with each option showing its display name and trade-off description. The system SHALL hide the picker in administrator Quiet while preserving and applying the selected administrator model. The system SHALL not display model selection to normal users and SHALL use Gemini 3.1 Pro Preview for their analyses.
 
 | Display Name | Model ID | Description |
 |-------------|----------|-------------|
-| Gemini 3.6 Flash | `gemini-3.6-flash` | Strong, efficient analysis |
-| Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | Fastest, lowest-cost answers |
-| Gemini 3.1 Pro Preview | `gemini-3.1-pro-preview` | Most advanced reasoning; default |
+| Gemini 3.1 Pro Preview | `gemini-3.1-pro-preview` | Current baseline; default |
+| Gemini Helium | `gemini-helium` | Fast, efficient Gemini 4 workhorse |
+| Gemini Neon | `gemini-4-neon` | Fast frontier Gemini 4 reasoning |
+| Gemini Carbon | `gemini-4-carbon` | Deepest Gemini 4 reasoning |
 
 #### Scenario: User views model options in insight or test mode
 - **WHEN** an administrator opens the model picker dropdown while in Insights or Test/Debug
-- **THEN** the system SHALL display exactly the three current Gemini model options with their display names and descriptions
-- **AND** the system SHALL not display the removed `gemini-3.1-flash-lite` or `gemini-3.5-flash` options
+- **THEN** the system SHALL display exactly the four current Gemini model options with their display names and descriptions
+- **AND** the system SHALL not display the removed `gemini-3.6-flash` or `gemini-3.5-flash-lite` options
 - **AND** the model picker SHALL be positioned alongside the analyst persona picker and view-density control in the header
 
 #### Scenario: User is in quiet mode
@@ -92,22 +93,27 @@ The supported application flow SHALL pass the active administrator model ID to t
 - **THEN** the system SHALL call `analyzeText` with `gemini-3.1-pro-preview`
 - **AND** the Gemini API call SHALL use `gemini-3.1-pro-preview` with its configured thinking level
 
-### Requirement: Configure extended thinking for supported models
-
-The system SHALL request each selected model's configured Gemini 3 thinking level through the supported `thinkingConfig` request field.
-
-#### Scenario: User selects Gemini 3.6 Flash
-- **WHEN** user submits journal text with `gemini-3.6-flash` selected
-- **THEN** the Gemini request includes `thinkingConfig.thinkingLevel` set to `medium`
-
-#### Scenario: User selects Gemini 3.5 Flash-Lite
-- **WHEN** user submits journal text with `gemini-3.5-flash-lite` selected
-- **THEN** the Gemini request includes `thinkingConfig.thinkingLevel` set to `minimal`
-- **AND** the request does not enable thought summaries
+### Requirement: Configure extended thinking for Gemini 4 and baseline models
+The system SHALL request each active catalog model's configured thinking level through the supported `thinkingConfig` request field without enabling thought summaries.
 
 #### Scenario: User selects Gemini 3.1 Pro Preview
 - **WHEN** user submits journal text with `gemini-3.1-pro-preview` selected
 - **THEN** the Gemini request includes `thinkingConfig.thinkingLevel` set to `high`
+- **AND** the request does not enable thought summaries
+
+#### Scenario: User selects Gemini Helium
+- **WHEN** user submits journal text with `gemini-helium` selected
+- **THEN** the Gemini request includes `thinkingConfig.thinkingLevel` set to `medium`
+- **AND** the request does not enable thought summaries
+
+#### Scenario: User selects Gemini Neon
+- **WHEN** user submits journal text with `gemini-4-neon` selected
+- **THEN** the Gemini request includes `thinkingConfig.thinkingLevel` set to `high`
+- **AND** the request does not enable thought summaries
+
+#### Scenario: User selects Gemini Carbon
+- **WHEN** user submits journal text with `gemini-4-carbon` selected
+- **THEN** the Gemini request includes `thinkingConfig.thinkingLevel` set to `medium`
 - **AND** the request does not enable thought summaries
 
 ### Requirement: Reject removed model IDs from the current picker catalog
@@ -115,11 +121,10 @@ The system SHALL request each selected model's configured Gemini 3 thinking leve
 The system SHALL treat removed or unknown model IDs as unsupported for new picker selections and runtime requests.
 
 #### Scenario: Removed model is stored in localStorage
-- **WHEN** localStorage contains `gemini-3.1-flash-lite`, `gemini-3.5-flash`, or another unknown model ID
+- **WHEN** localStorage contains `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.5-flash`, or another unknown model ID
 - **THEN** system falls back to the configured default model
 - **AND** system does not display the removed model as a picker option
 
 #### Scenario: Removed model reaches the server action
 - **WHEN** an analysis request supplies a removed or unknown model ID
-- **THEN** system uses the configured default model for the Gemini request
-- **AND** system does not send the removed or unknown ID to the Gemini API
+- **THEN** system rejects or falls back without sending the removed or unknown ID to the Gemini API

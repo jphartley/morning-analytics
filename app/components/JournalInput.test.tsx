@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JournalInput } from "./JournalInput";
 import { OriginalEntryDisclosure } from "./OriginalEntryDisclosure";
 import { JOURNAL_PASTE_ERROR } from "@/lib/journal-clipboard";
-import { dispatchAnalysisMemoryMode, type AnalysisMemoryMode } from "@/lib/analysis-memory-mode";
+import { dispatchTestSubmission, getEffectiveTestSubmission, type TestRunMode } from "@/lib/analysis-memory-mode";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -189,20 +189,36 @@ describe("JournalInput clipboard boundary", () => {
     expect(history).toContain("First</li>");
   });
 
-  it.each(["without-memory", "with-memory", "blind-comparison"] as AnalysisMemoryMode[])(
-    "submits one cleaned paste through %s mode", async (mode) => {
+  it.each([
+    ["single", true],
+    ["single", false],
+    ["blind-memory", true],
+    ["blind-models", true],
+    ["blind-models", false],
+  ] as Array<[TestRunMode, boolean]>)(
+    "submits one cleaned paste through %s with memory %s", async (runMode, useMemory) => {
       const runSingle = vi.fn();
       const runBlindComparison = vi.fn();
-      const submit = vi.fn(() => dispatchAnalysisMemoryMode(mode, { runSingle, runBlindComparison }));
+      const runBlindModelComparison = vi.fn();
+      const submit = vi.fn(() => dispatchTestSubmission(
+        getEffectiveTestSubmission("test", true, runMode, useMemory),
+        { runSingle, runBlindComparison, runBlindModelComparison }
+      ));
       await mount("", false, submit);
       await paste(`<p><strong>${"word ".repeat(300)}</strong></p>`, "word ".repeat(300));
       expect(submit).toHaveBeenCalledTimes(1);
-      if (mode === "blind-comparison") {
+      if (runMode === "blind-memory") {
         expect(runBlindComparison).toHaveBeenCalledTimes(1);
         expect(runSingle).not.toHaveBeenCalled();
-      } else {
-        expect(runSingle).toHaveBeenCalledExactlyOnceWith(mode);
+        expect(runBlindModelComparison).not.toHaveBeenCalled();
+      } else if (runMode === "blind-models") {
+        expect(runBlindModelComparison).toHaveBeenCalledExactlyOnceWith(useMemory);
+        expect(runSingle).not.toHaveBeenCalled();
         expect(runBlindComparison).not.toHaveBeenCalled();
+      } else {
+        expect(runSingle).toHaveBeenCalledExactlyOnceWith(useMemory ? "with-memory" : "without-memory");
+        expect(runBlindComparison).not.toHaveBeenCalled();
+        expect(runBlindModelComparison).not.toHaveBeenCalled();
       }
     },
   );

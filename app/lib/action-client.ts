@@ -1,7 +1,12 @@
 "use client";
 
 import * as actions from "@/app/actions";
-export type { TextAnalysisResponse, BlindComparisonOption } from "@/app/actions";
+export type {
+  TextAnalysisResponse,
+  BlindComparisonOption,
+  ModelComparisonMemoryResponse,
+  ModelComparisonTurnResponse,
+} from "@/app/actions";
 
 function invoke<Args extends unknown[], Result extends { success: boolean; errorCode?: string }>(
   action: (...args: Args) => Promise<Result>
@@ -17,6 +22,8 @@ function invoke<Args extends unknown[], Result extends { success: boolean; error
 
 export const analyzeText = invoke(actions.analyzeText);
 export const compareTextAnalyses = invoke(actions.compareTextAnalyses);
+export const prepareModelComparisonMemory = invoke(actions.prepareModelComparisonMemory);
+export const runModelComparisonTurn = invoke(actions.runModelComparisonTurn);
 export const generateImages = invoke(actions.generateImages);
 export const saveAnalysis = invoke(actions.saveAnalysis);
 export const updateMemory = invoke(actions.updateMemory);

@@ -10,8 +10,9 @@ import { executeImageGeneration } from "@/lib/image-generation-orchestrator";
 import { type ImageGenerationBatch, type ProviderResultGroup, requiredImageCapacity, parseImageGenerationBatches } from "@/lib/image-generation-types";
 import { resolveImageGenerationSelection } from "@/lib/image-providers/registry";
 import { selectMemoryContext, updateMemoryForSavedAnalysis } from "@/lib/memory-service";
-import type { MemoryContextItem, MemoryWithEvidence } from "@/lib/memory-types";
-import { getNewestEntriesForReplay, listMemoriesWithEvidence, resetMemoryStore } from "@/lib/memory-storage";
+import { boundMemoryContext, type MemoryContextItem, type MemoryWithEvidence } from "@/lib/memory-types";
+import { getNewestEntriesForReplay, listMemoriesWithEvidence, listMemoryCatalog, resetMemoryStore } from "@/lib/memory-storage";
+import { DEFAULT_MODEL_ID } from "@/lib/models";
 import { normalizeMemoryRebuildCount, rebuildMemoryStore, type MemoryRebuildFailure } from "@/lib/memory-rebuild";
 import { getMemoryRebuildFailure, type MemoryRebuildFailureDetail } from "@/lib/memory-errors";
 import type { SingleAnalysisMemoryMode } from "@/lib/analysis-memory-mode";
@@ -123,6 +124,30 @@ export interface DeleteAnalysisResponse {
 }
 
 export interface AnalyzeInput { journalText: string; modelId?: string; persona?: string; memoryMode?: SingleAnalysisMemoryMode }
+export interface ModelComparisonMemoryInput { journalText: string }
+export interface ModelComparisonTurnInput {
+  journalText: string;
+  modelId: string;
+  persona?: string;
+  useMemory?: boolean;
+  memoryIds?: string[];
+}
+export interface ModelComparisonMemoryResponse {
+  success: boolean;
+  memoryContext?: MemoryContextItem[];
+  memoryWarning?: string;
+  error?: string;
+  errorCode?: ActionErrorCode;
+}
+export interface ModelComparisonTurnResponse {
+  success: boolean;
+  modelId?: string;
+  analysisText?: string;
+  imagePrompt?: string;
+  durationMs?: number;
+  error?: string;
+  errorCode?: ActionErrorCode;
+}
 export interface GenerateImagesInput { imagePrompt: string; providerOverride?: string | null }
 export interface AnalysisInput { analysisId: string; modelId?: string }
 export interface RebuildInput { count: number; modelId?: string }
@@ -169,6 +194,64 @@ export async function compareTextAnalyses(input: AnalyzeInput): Promise<BlindCom
         imagePrompt: withoutMemory.imagePrompt || undefined, memoryContext: [] },
     };
   } catch (error) { return actionFailure(error, "Analysis comparison could not be completed."); }
+}
+
+export async function prepareModelComparisonMemory(
+  input: ModelComparisonMemoryInput
+): Promise<ModelComparisonMemoryResponse> {
+  try {
+    const actor = await requireActor();
+    requireAdministrator(actor, true);
+    validateActionInput(input);
+    requireText(input.journalText, "Please enter some text to analyze.");
+    const selected = await selectMemoryContext(input.journalText, actor, DEFAULT_MODEL_ID);
+    return { success: true, memoryContext: selected.context, memoryWarning: selected.warning };
+  } catch (error) {
+    return actionFailure(error, "Contextual memory could not be prepared for model comparison.");
+  }
+}
+
+export async function runModelComparisonTurn(
+  input: ModelComparisonTurnInput
+): Promise<ModelComparisonTurnResponse> {
+  try {
+    const actor = await requireActor();
+    requireAdministrator(actor, true);
+    validateActionInput(input);
+    requireText(input.journalText, "Please enter some text to analyze.");
+    const model = authorizedModel(actor, input.modelId);
+    const persona = authorizedPersona(input.persona);
+    if (typeof input.useMemory !== "boolean") {
+      throw new ActionError("invalid-input", "Choose an available memory option.");
+    }
+    if (input.memoryIds !== undefined && (
+      !Array.isArray(input.memoryIds)
+      || !input.memoryIds.every((id) => typeof id === "string")
+    )) {
+      throw new ActionError("invalid-input", "Invalid memory selection.");
+    }
+
+    let memoryContext: MemoryContextItem[] = [];
+    if (input.useMemory && input.memoryIds && input.memoryIds.length > 0) {
+      const catalog = await listMemoryCatalog(actor);
+      memoryContext = boundMemoryContext(catalog, input.memoryIds);
+    }
+
+    const startedAt = Date.now();
+    const result = await analyzeWithGemini(input.journalText, model, persona, memoryContext);
+    return {
+      success: true,
+      modelId: model,
+      analysisText: result.analysisText,
+      imagePrompt: result.imagePrompt || undefined,
+      durationMs: Date.now() - startedAt,
+    };
+  } catch (error) {
+    return {
+      ...actionFailure(error, "This model comparison could not be completed."),
+      modelId: typeof input?.modelId === "string" ? input.modelId : undefined,
+    };
+  }
 }
 
 export async function generateImages(input: GenerateImagesInput): Promise<ImageGenerationResponse> {

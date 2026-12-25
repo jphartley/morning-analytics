@@ -51,7 +51,15 @@ describe("verified request identity", () => {
     expect(authorizedMemoryMode(actor)).toBe("without-memory");
     expect(authorizedModel(actor)).toBe("gemini-3.1-pro-preview");
     expect(() => authorizedMemoryMode(actor,"with-memory")).toThrow();
+    expect(() => authorizedModel(actor,"gemini-helium")).toThrow();
     expect(() => authorizedModel(actor,"gemini-3.6-flash")).toThrow();
     expect(() => requireAdministrator(actor)).toThrow();
+  });
+  it("allows administrators to select each supported catalog model", () => {
+    const actor = testActor({}, "admin", "admin");
+    for (const modelId of ["gemini-3.1-pro-preview", "gemini-helium", "gemini-4-neon", "gemini-4-carbon"]) {
+      expect(authorizedModel(actor, modelId)).toBe(modelId);
+    }
+    expect(() => authorizedModel(actor, "gemini-3.5-flash-lite")).toThrow();
   });
 });

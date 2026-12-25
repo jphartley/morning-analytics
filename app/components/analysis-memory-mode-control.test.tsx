@@ -8,66 +8,102 @@ import {
 interface InputElementProps {
   children?: ReactNode;
   value?: string;
-  onChange?: () => void;
+  type?: string;
+  checked?: boolean;
+  disabled?: boolean;
+  onChange?: (event?: { target: { checked: boolean } }) => void;
 }
 
-function findInput(node: ReactNode, value: string): InputElementProps | null {
+function findInput(node: ReactNode, matcher: (props: InputElementProps) => boolean): InputElementProps | null {
   if (Array.isArray(node)) {
     for (const child of node) {
-      const match = findInput(child, value);
+      const match = findInput(child, matcher);
       if (match) return match;
     }
     return null;
   }
 
   if (!isValidElement<InputElementProps>(node)) return null;
-  if (node.type === "input" && node.props.value === value) return node.props;
-  return findInput(node.props.children, value);
+  if (node.type === "input" && matcher(node.props)) return node.props;
+  return findInput(node.props.children, matcher);
 }
 
 describe("AnalysisMemoryModeControl", () => {
-  it("renders all outcomes, helper text, and Use memory as the default selection", () => {
+  it("renders run modes, the memory toggle, and Single analysis with memory as the default", () => {
     const html = renderToStaticMarkup(
       <AnalysisMemoryModeControl
-        value="with-memory"
-        onChange={() => undefined}
+        runMode="single"
+        useMemory
+        onRunModeChange={() => undefined}
+        onUseMemoryChange={() => undefined}
       />
     );
 
-    expect(html).toContain("No memory");
-    expect(html).toContain("One analysis without memory context.");
-    expect(html).toContain("Use memory");
-    expect(html).toContain("One analysis with relevant memory context.");
-    expect(html).toContain("Blind comparison");
-    expect(html).toContain("Two unlabeled analyses");
-    expect(html).toContain("Saving still updates memory for future entries.");
-    expect(html).toMatch(/type="radio"[^>]*checked=""[^>]*value="with-memory"/);
+    expect(html).toContain("Single analysis");
+    expect(html).toContain("Blind memory comparison");
+    expect(html).toContain("Blind 4-model comparison");
+    expect(html).toContain("Use contextual memory");
+    expect(html).toContain("Saving a single analysis still updates memory for future entries.");
+    expect(html).toMatch(/type="radio"[^>]*checked=""[^>]*value="single"/);
+    expect(html).toMatch(/type="checkbox"[^>]*checked=""/);
   });
 
-  it("uses native radio semantics and reports selection changes", () => {
-    const onChange = vi.fn();
+  it("uses native radio semantics and reports run-mode changes", () => {
+    const onRunModeChange = vi.fn();
     const tree = AnalysisMemoryModeControl({
-      value: "with-memory",
-      onChange,
+      runMode: "single",
+      useMemory: true,
+      onRunModeChange,
+      onUseMemoryChange: () => undefined,
     });
-    const blindInput = findInput(tree, "blind-comparison");
+    const blindInput = findInput(tree, (props) => props.value === "blind-models");
 
     expect(blindInput).not.toBeNull();
     blindInput?.onChange?.();
-    expect(onChange).toHaveBeenCalledWith("blind-comparison");
+    expect(onRunModeChange).toHaveBeenCalledWith("blind-models");
   });
 
-  it("disables the fieldset and each radio while a run is pending", () => {
+  it("disables the memory toggle during blind memory comparison", () => {
     const html = renderToStaticMarkup(
       <AnalysisMemoryModeControl
-        value="without-memory"
-        onChange={() => undefined}
+        runMode="blind-memory"
+        useMemory={false}
+        onRunModeChange={() => undefined}
+        onUseMemoryChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Blind memory comparison always tests both memory on and memory off.");
+    expect(html).toMatch(/type="checkbox"[^>]*disabled=""/);
+  });
+
+  it("keeps the memory toggle enabled for blind four-model comparison", () => {
+    const onUseMemoryChange = vi.fn();
+    const tree = AnalysisMemoryModeControl({
+      runMode: "blind-models",
+      useMemory: true,
+      onRunModeChange: () => undefined,
+      onUseMemoryChange,
+    });
+    const checkbox = findInput(tree, (props) => props.type === "checkbox");
+
+    expect(checkbox?.disabled).toBeFalsy();
+    checkbox?.onChange?.({ target: { checked: false } });
+    expect(onUseMemoryChange).toHaveBeenCalledWith(false);
+  });
+
+  it("disables the fieldsets and inputs while a run is pending", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisMemoryModeControl
+        runMode="single"
+        useMemory={false}
+        onRunModeChange={() => undefined}
+        onUseMemoryChange={() => undefined}
         disabled
       />
     );
 
-    expect(html).toMatch(/<fieldset[^>]*disabled=""/);
+    expect(html.match(/<fieldset[^>]*disabled=""/g)).toHaveLength(2);
     expect(html.match(/type="radio"/g)).toHaveLength(3);
-    expect(html.match(/disabled=""/g)).toHaveLength(4);
   });
 });

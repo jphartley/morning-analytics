@@ -86,7 +86,7 @@ describe("top bar preset storage", () => {
   });
 
   it("falls back from removed model IDs", () => {
-    for (const modelId of ["gemini-3.1-flash-lite", "gemini-3.5-flash"]) {
+    for (const modelId of ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"]) {
       installLocalStorage(createLocalStorage({
         [MODEL_STORAGE_KEY]: modelId,
       }));
@@ -120,7 +120,7 @@ describe("top bar preset storage", () => {
     expect(getStoredImageProvider("midjourney", true, true, "black-forest-labs")).toBe("midjourney");
     expect(getRoleAwareTopBarPresets("midjourney", false, false, resolveRoleCapabilities("admin", true)).viewDensityMode).toBe(DEFAULT_VIEW_DENSITY_MODE);
     expect(() => setStoredAnalystPersona("loving-parent")).not.toThrow();
-    expect(() => setStoredModel("gemini-3.6-flash")).not.toThrow();
+    expect(() => setStoredModel("gemini-helium")).not.toThrow();
     expect(() => setStoredImageProvider("mock")).not.toThrow();
     expect(() => setStoredViewDensityMode("quiet")).not.toThrow();
   });
@@ -143,7 +143,7 @@ describe("top bar preset storage", () => {
 
   it("ignores stale experimental values for a normal user without deleting them", () => {
     installLocalStorage(createLocalStorage({
-      [MODEL_STORAGE_KEY]: "gemini-3.6-flash",
+      [MODEL_STORAGE_KEY]: "gemini-helium",
       [IMAGE_PROVIDER_STORAGE_KEY]: "dual",
       [VIEW_DENSITY_STORAGE_KEY]: "test",
     }));
@@ -162,7 +162,7 @@ describe("top bar preset storage", () => {
 
   it("restores supported administrator selections in every available view", () => {
     installLocalStorage(createLocalStorage({
-      [MODEL_STORAGE_KEY]: "gemini-3.6-flash",
+      [MODEL_STORAGE_KEY]: "gemini-helium",
       [IMAGE_PROVIDER_STORAGE_KEY]: "dual",
       [VIEW_DENSITY_STORAGE_KEY]: "quiet",
     }));
@@ -174,7 +174,7 @@ describe("top bar preset storage", () => {
       resolveRoleCapabilities("admin", true),
       "black-forest-labs"
     )).toMatchObject({
-      modelId: "gemini-3.6-flash",
+      modelId: "gemini-helium",
       imageProvider: "dual",
       viewDensityMode: "quiet",
     });

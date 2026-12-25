@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   updateMemoryForSavedAnalysis: vi.fn(),
   getNewestEntriesForReplay: vi.fn(),
   listMemoriesWithEvidence: vi.fn(),
+  listMemoryCatalog: vi.fn(),
   resetMemoryStore: vi.fn(),
 }));
 
@@ -43,6 +44,7 @@ vi.mock("@/lib/memory-service", () => ({
 vi.mock("@/lib/memory-storage", () => ({
   getNewestEntriesForReplay: mocks.getNewestEntriesForReplay,
   listMemoriesWithEvidence: mocks.listMemoriesWithEvidence,
+  listMemoryCatalog: mocks.listMemoryCatalog,
   resetMemoryStore: mocks.resetMemoryStore,
 }));
 vi.mock("@/lib/image-generation-orchestrator", () => ({
@@ -56,7 +58,9 @@ import {
   analyzeText,
   compareTextAnalyses,
   prepareMemoryRebuild,
+  prepareModelComparisonMemory,
   regenerateImages,
+  runModelComparisonTurn,
   rebuildMemoryEntry,
   saveAnalysis,
   updateMemory,
@@ -103,6 +107,7 @@ beforeEach(() => {
   mocks.updateMemoryForSavedAnalysis.mockResolvedValue(1);
   mocks.getNewestEntriesForReplay.mockResolvedValue([]);
   mocks.listMemoriesWithEvidence.mockResolvedValue([]);
+  mocks.listMemoryCatalog.mockResolvedValue([]);
   mocks.resetMemoryStore.mockResolvedValue(undefined);
 });
 
@@ -266,6 +271,88 @@ describe("contextual memory orchestration", () => {
       error: "Gemini returned memory data in an invalid format after one automatic retry.",
     });
     expect(JSON.stringify(result)).not.toContain("private journal text");
+  });
+});
+
+describe("blind four-model comparison", () => {
+  it("prepares shared memory once without generating images or writing history", async () => {
+    const context = [{
+      id: "00000000-0000-4000-8000-000000000001",
+      version: 1,
+      title: "India holiday",
+      summary: "Upcoming travel to India.",
+    }];
+    mocks.selectMemoryContext.mockResolvedValue({ context });
+
+    await expect(prepareModelComparisonMemory({ journalText: "Holiday nerves." }))
+      .resolves.toEqual({ success: true, memoryContext: context, memoryWarning: undefined });
+    expect(mocks.selectMemoryContext).toHaveBeenCalledWith(
+      "Holiday nerves.",
+      expect.objectContaining({ userId: "user-123" }),
+      "gemini-3.1-pro-preview"
+    );
+    expect(mocks.executeImageGeneration).not.toHaveBeenCalled();
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+    expect(mocks.updateMemoryForSavedAnalysis).not.toHaveBeenCalled();
+  });
+
+  it("runs one comparison turn with server-verified memory and elapsed timing", async () => {
+    mocks.listMemoryCatalog.mockResolvedValue([{
+      id: "00000000-0000-4000-8000-000000000001",
+      title: "India holiday",
+      summary: "Upcoming travel to India.",
+      retrievalTerms: ["india"],
+      confidence: 0.8,
+      significance: 0.9,
+      temporalStatus: "active",
+      version: 1,
+      firstObservedAt: "2026-07-01T00:00:00Z",
+      lastObservedAt: "2026-07-01T00:00:00Z",
+    }]);
+
+    const result = await runModelComparisonTurn({
+      journalText: "Holiday nerves.",
+      modelId: "gemini-helium",
+      persona: "jungian",
+      useMemory: true,
+      memoryIds: ["00000000-0000-4000-8000-000000000001"],
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.modelId).toBe("gemini-helium");
+    expect(result.analysisText).toBe("Analysis");
+    expect(result.durationMs).toEqual(expect.any(Number));
+    expect(mocks.analyzeWithGemini).toHaveBeenCalledWith(
+      "Holiday nerves.",
+      "gemini-helium",
+      "jungian",
+      [expect.objectContaining({
+        id: "00000000-0000-4000-8000-000000000001",
+        title: "India holiday",
+      })]
+    );
+    expect(mocks.executeImageGeneration).not.toHaveBeenCalled();
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+    expect(mocks.updateMemoryForSavedAnalysis).not.toHaveBeenCalled();
+  });
+
+  it("ignores client-supplied memory text and skips catalog lookup when memory is off", async () => {
+    const result = await runModelComparisonTurn({
+      journalText: "Holiday nerves.",
+      modelId: "gemini-4-neon",
+      persona: "jungian",
+      useMemory: false,
+      memoryIds: ["00000000-0000-4000-8000-000000000001"],
+    });
+
+    expect(result.success).toBe(true);
+    expect(mocks.listMemoryCatalog).not.toHaveBeenCalled();
+    expect(mocks.analyzeWithGemini).toHaveBeenCalledWith(
+      "Holiday nerves.",
+      "gemini-4-neon",
+      "jungian",
+      []
+    );
   });
 });
 

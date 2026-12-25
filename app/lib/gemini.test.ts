@@ -24,9 +24,10 @@ afterEach(() => {
 
 describe("Gemini analysis requests", () => {
   it.each([
-    ["gemini-3.6-flash", "MEDIUM"],
-    ["gemini-3.5-flash-lite", "MINIMAL"],
     ["gemini-3.1-pro-preview", "HIGH"],
+    ["gemini-helium", "MEDIUM"],
+    ["gemini-4-neon", "HIGH"],
+    ["gemini-4-carbon", "MEDIUM"],
   ])("uses the configured thinking level for %s", async (modelId, thinkingLevel) => {
     vi.stubEnv("USE_AI_MOCKS", "false");
     vi.stubEnv("GEMINI_API_KEY", "test-key");
@@ -50,7 +51,7 @@ describe("Gemini analysis requests", () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     aiMocks.generateContent.mockResolvedValue({ text: "Analysis" });
 
-    await analyzeWithGemini("A journal entry", "gemini-3.5-flash");
+    await analyzeWithGemini("A journal entry", "gemini-3.6-flash");
 
     expect(aiMocks.generateContent.mock.calls[0][0].model).toBe("gemini-3.1-pro-preview");
   });

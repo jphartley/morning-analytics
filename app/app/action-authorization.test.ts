@@ -9,7 +9,7 @@ vi.mock("@/lib/authorized-image-storage", async original => ({
   ...await original<typeof import("@/lib/authorized-image-storage")>(), allocateAnalysisResource: mocks.allocate,
 }));
 vi.mock("@/lib/memory-service", () => ({ selectMemoryContext: mocks.data, updateMemoryForSavedAnalysis: mocks.data }));
-vi.mock("@/lib/memory-storage", () => ({ getNewestEntriesForReplay: mocks.data, listMemoriesWithEvidence: mocks.data, resetMemoryStore: mocks.data }));
+vi.mock("@/lib/memory-storage", () => ({ getNewestEntriesForReplay: mocks.data, listMemoriesWithEvidence: mocks.data, listMemoryCatalog: mocks.data, resetMemoryStore: mocks.data }));
 vi.mock("@/lib/memory-rebuild", async original => ({
   ...await original<typeof import("@/lib/memory-rebuild")>(), rebuildMemoryStore: mocks.data,
 }));
@@ -21,6 +21,8 @@ const id = "00000000-0000-4000-8000-000000000001";
 const cases: [string, () => Promise<{success:boolean;errorCode?:string}>][] = [
   ["analyzeText",()=>actions.analyzeText({journalText:"Synthetic entry"})],
   ["compareTextAnalyses",()=>actions.compareTextAnalyses({journalText:"Synthetic entry"})],
+  ["prepareModelComparisonMemory",()=>actions.prepareModelComparisonMemory({journalText:"Synthetic entry"})],
+  ["runModelComparisonTurn",()=>actions.runModelComparisonTurn({journalText:"Synthetic entry",modelId:"gemini-helium",useMemory:false})],
   ["generateImages",()=>actions.generateImages({imagePrompt:"Synthetic image"})],
   ["saveAnalysis",()=>actions.saveAnalysis({inputText:"Entry",analysisText:"Analysis",imagePrompt:null})],
   ["updateMemory",()=>actions.updateMemory({analysisId:id})],
@@ -45,7 +47,7 @@ describe("action authorization before side effects",()=>{
     expect(await call()).toMatchObject({success:false,errorCode:"account-settings-unavailable"});
     for(const observer of [mocks.data,mocks.provider,mocks.images,mocks.allocate]) expect(observer).not.toHaveBeenCalled();
   });
-  const adminOnly=cases.filter(([name])=>["compareTextAnalyses","updateMemory","getMemoryStore","resetMemory","prepareMemoryRebuild","rebuildMemoryEntry","rebuildMemory"].includes(name));
+  const adminOnly=cases.filter(([name])=>["compareTextAnalyses","prepareModelComparisonMemory","runModelComparisonTurn","updateMemory","getMemoryStore","resetMemory","prepareMemoryRebuild","rebuildMemoryEntry","rebuildMemory"].includes(name));
   it.each(adminOnly)("%s rejects ordinary users before protected work",async (_name,call)=>{
     const from=vi.fn();mocks.actor.mockResolvedValue(testActor({from},"user","user"));
     expect(await call()).toMatchObject({success:false,errorCode:"forbidden"});
@@ -74,6 +76,26 @@ describe("action authorization before side effects",()=>{
     mocks.actor.mockResolvedValue(testActor());
     expect(await actions.resetMemory()).toMatchObject({success:false,errorCode:"forbidden"});
     expect(mocks.data).not.toHaveBeenCalled();vi.unstubAllEnvs();
+  });
+  it("does not let administrators run model comparison when Test view is disabled",async()=>{
+    vi.stubEnv("NEXT_PUBLIC_TEST_VIEW_ENABLED","false");
+    mocks.actor.mockResolvedValue(testActor());
+    expect(await actions.prepareModelComparisonMemory({journalText:"Synthetic entry"}))
+      .toMatchObject({success:false,errorCode:"forbidden"});
+    expect(await actions.runModelComparisonTurn({journalText:"Synthetic entry",modelId:"gemini-helium",useMemory:false}))
+      .toMatchObject({success:false,errorCode:"forbidden"});
+    expect(mocks.data).not.toHaveBeenCalled();
+    expect(mocks.provider).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+  it("rejects a removed model ID on a comparison turn before calling Gemini",async()=>{
+    mocks.actor.mockResolvedValue(testActor());
+    expect(await actions.runModelComparisonTurn({
+      journalText:"Synthetic entry",
+      modelId:"gemini-3.6-flash",
+      useMemory:false,
+    })).toMatchObject({success:false,errorCode:"invalid-input"});
+    expect(mocks.provider).not.toHaveBeenCalled();
   });
   it("does not disclose raw failures",async()=>{
     mocks.actor.mockRejectedValue(new Error("credential and private journal text"));

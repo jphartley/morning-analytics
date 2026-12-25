@@ -1,39 +1,73 @@
 import type { ViewDensityMode } from "@/lib/top-bar-presets";
 
-export const ANALYSIS_MEMORY_MODES = [
-  "without-memory",
-  "with-memory",
-  "blind-comparison",
+export const TEST_RUN_MODES = [
+  "single",
+  "blind-memory",
+  "blind-models",
 ] as const;
 
-export type AnalysisMemoryMode = (typeof ANALYSIS_MEMORY_MODES)[number];
-export type SingleAnalysisMemoryMode = Exclude<AnalysisMemoryMode, "blind-comparison">;
+export type TestRunMode = (typeof TEST_RUN_MODES)[number];
 
-export const DEFAULT_ANALYSIS_MEMORY_MODE: AnalysisMemoryMode = "with-memory";
+export const DEFAULT_TEST_RUN_MODE: TestRunMode = "single";
+export const DEFAULT_USE_MEMORY = true;
 
-export function getEffectiveAnalysisMemoryMode(
-  viewMode: ViewDensityMode,
-  testViewEnabled: boolean,
-  selectedMode: AnalysisMemoryMode,
-  contextualMemoryEnabled: boolean = true
-): AnalysisMemoryMode {
-  if (!contextualMemoryEnabled) {
-    return "without-memory";
-  }
+export type SingleAnalysisMemoryMode = "with-memory" | "without-memory";
 
-  return viewMode === "test" && testViewEnabled
-    ? selectedMode
-    : DEFAULT_ANALYSIS_MEMORY_MODE;
+export interface EffectiveTestSubmission {
+  runMode: TestRunMode;
+  memoryMode: SingleAnalysisMemoryMode;
+  useMemory: boolean;
 }
 
-export function dispatchAnalysisMemoryMode<Result>(
-  mode: AnalysisMemoryMode,
+export function getEffectiveTestSubmission(
+  viewMode: ViewDensityMode,
+  testViewEnabled: boolean,
+  selectedRunMode: TestRunMode,
+  useMemory: boolean,
+  contextualMemoryEnabled: boolean = true
+): EffectiveTestSubmission {
+  if (!contextualMemoryEnabled) {
+    return { runMode: "single", memoryMode: "without-memory", useMemory: false };
+  }
+
+  if (viewMode !== "test" || !testViewEnabled) {
+    return { runMode: "single", memoryMode: "with-memory", useMemory: true };
+  }
+
+  if (selectedRunMode === "single") {
+    return {
+      runMode: "single",
+      memoryMode: useMemory ? "with-memory" : "without-memory",
+      useMemory,
+    };
+  }
+
+  if (selectedRunMode === "blind-memory") {
+    return { runMode: "blind-memory", memoryMode: "with-memory", useMemory: true };
+  }
+
+  return {
+    runMode: "blind-models",
+    memoryMode: useMemory ? "with-memory" : "without-memory",
+    useMemory,
+  };
+}
+
+export function dispatchTestSubmission<Result>(
+  submission: EffectiveTestSubmission,
   handlers: {
     runSingle: (mode: SingleAnalysisMemoryMode) => Result;
     runBlindComparison: () => Result;
+    runBlindModelComparison: (useMemory: boolean) => Result;
   }
 ): Result {
-  return mode === "blind-comparison"
-    ? handlers.runBlindComparison()
-    : handlers.runSingle(mode);
+  if (submission.runMode === "blind-memory") {
+    return handlers.runBlindComparison();
+  }
+
+  if (submission.runMode === "blind-models") {
+    return handlers.runBlindModelComparison(submission.useMemory);
+  }
+
+  return handlers.runSingle(submission.memoryMode);
 }

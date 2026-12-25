@@ -12,30 +12,39 @@ export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high";
 
 export const GEMINI_MODELS: GeminiModel[] = [
   {
-    id: "gemini-3.6-flash",
-    displayName: "Gemini 3.6 Flash",
-    description: "Strong, efficient analysis",
+    id: "gemini-3.1-pro-preview",
+    displayName: "Gemini 3.1 Pro Preview",
+    description: "Current baseline; default",
+    thinking: {
+      supported: true,
+      level: "high",
+    },
+  },
+  {
+    id: "gemini-helium",
+    displayName: "Gemini Helium",
+    description: "Fast, efficient Gemini 4 workhorse",
     thinking: {
       supported: true,
       level: "medium",
     },
   },
   {
-    id: "gemini-3.5-flash-lite",
-    displayName: "Gemini 3.5 Flash-Lite",
-    description: "Fastest, lowest-cost answers",
-    thinking: {
-      supported: true,
-      level: "minimal",
-    },
-  },
-  {
-    id: "gemini-3.1-pro-preview",
-    displayName: "Gemini 3.1 Pro Preview",
-    description: "Most advanced reasoning; default",
+    id: "gemini-4-neon",
+    displayName: "Gemini Neon",
+    description: "Fast frontier Gemini 4 reasoning",
     thinking: {
       supported: true,
       level: "high",
+    },
+  },
+  {
+    id: "gemini-4-carbon",
+    displayName: "Gemini Carbon",
+    description: "Deepest Gemini 4 reasoning",
+    thinking: {
+      supported: true,
+      level: "medium",
     },
   },
 ];

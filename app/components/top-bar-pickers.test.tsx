@@ -22,6 +22,15 @@ describe("controlled top bar pickers", () => {
     expect(html).toContain("Gemini 3.1 Pro Preview");
   });
 
+  it("renders a Gemini 4 model supplied by page state", () => {
+    const html = renderToStaticMarkup(
+      <ModelPicker value="gemini-helium" onChange={() => undefined} />
+    );
+
+    expect(html).toContain("Gemini Helium");
+  });
+
+
   it("renders an available saved provider as the selected option", () => {
     const html = renderToStaticMarkup(
       <ImageProviderPicker
