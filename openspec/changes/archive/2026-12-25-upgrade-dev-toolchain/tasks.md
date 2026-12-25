@@ -22,7 +22,7 @@
 
 - [x] 5.1 Run `npm audit` in `app/` and `validation/` (never using `npm audit fix --force`), normalize lockfiles with `cd app && npm run fix:lockfile-registry && npm run check:lockfile-registry` plus public-registry normalization on `validation/package-lock.json`, verify `rg "jfrog\.booking\.com" package-lock.json app/package-lock.json validation/package-lock.json` returns zero matches, and record audit results privately per `docs/publication-policy.md`.
 - [x] 5.2 Run a clean `cd app && npm ci && npm run check:lockfile-registry && npx tsc --noEmit && npm run test && npm run lint && npm run build`, `node --test scripts/node-runtime.test.mjs`, and the Gitleaks secret scan per `docs/gitleaks-runbook.md`, verifying every command exits 0.
-- [ ] 5.3 Push Release 3 to `origin main`, confirm Railway's Active production build succeeds under TypeScript 6 / Node `>=26.15.0` and the app loads normally, and record deployment evidence privately per `docs/publication-policy.md`.
+- [x] 5.3 Push Release 3 to `origin main`, confirm Railway's Active production build succeeds under TypeScript 6 / Node `>=26.15.0` and the app loads normally, and record deployment evidence privately per `docs/publication-policy.md`.
 
 ## Workflow follow-up
 
