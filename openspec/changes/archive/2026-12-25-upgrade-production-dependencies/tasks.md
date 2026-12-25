@@ -18,8 +18,8 @@
 ## 4. End-to-End Local & Railway Verification
 
 - [x] 4.1 Run a clean `cd app && npm ci`, `npm run check:lockfile-registry`, `npm run test`, `npm run lint`, `npm run build`, and `node --test scripts/node-runtime.test.mjs` on Node `>=26.15.0`, and verify every command exits 0.
-- [ ] 4.2 Start the local app (`cd app && npm run dev`) and perform the baseline manual smoke test (sign in, paste formatted text into the TipTap editor to exercise `dompurify`, analyze journal text, verify image generation including `discord.js`/`sharp`, verify history persistence/load), commit any Next.js `16.5` managed-block update in `app/AGENTS.md` if changed, and run the Gitleaks secret scan per `docs/gitleaks-runbook.md`, verifying all checks pass.
-- [ ] 4.3 Push Release 2 to `origin main`, wait for Railway's Active production deployment, verify installed production versions (`next`, `react`, `react-dom`, `sharp`, `undici`) and running Node `>=26.15.0` processes using the Console procedure in `docs/node-runtime-runbook.md`, smoke-test production, and record deployment evidence privately per `docs/publication-policy.md`.
+- [x] 4.2 Start the local app (`cd app && npm run dev`) and perform the baseline manual smoke test (sign in, paste formatted text into the TipTap editor to exercise `dompurify`, analyze journal text, verify image generation including `discord.js`/`sharp`, verify history persistence/load), commit any Next.js `16.5` managed-block update in `app/AGENTS.md` if changed, and run the Gitleaks secret scan per `docs/gitleaks-runbook.md`, verifying all checks pass.
+- [x] 4.3 Push Release 2 to `origin main`, wait for Railway's Active production deployment, verify installed production versions (`next`, `react`, `react-dom`, `sharp`, `undici`) and running Node `>=26.15.0` processes using the Console procedure in `docs/node-runtime-runbook.md`, smoke-test production, and record deployment evidence privately per `docs/publication-policy.md`.
 
 ## Workflow follow-up
 

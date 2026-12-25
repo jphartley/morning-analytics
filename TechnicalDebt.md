@@ -11,6 +11,7 @@ Keep the Node runtime policy and release-age exception documented in the
 [Node runbook](docs/node-runtime-runbook.md).
 
 - [ ] **Next.js standalone output mode**: Currently using default Next.js output. For leaner Railway deployments, switch to `output: "standalone"` in `next.config.ts`. This produces a self-contained `.next/standalone/` directory with only the files needed to run. Requires ensuring non-code assets (e.g., prompt files in `/app/prompts/`) are copied into the standalone output via `outputFileTracingIncludes`. Deferred during Railway prep to keep initial deployment simple.
+- [ ] **Railway CLI production container verification**: Releases 1 and 2 closed without a live Console/SSH check because the Railway web Console failed. At the end of Release 3, install the Railway CLI and SSH into the production container from the operator machine, then rerun the Node process loop and `npm ls next react react-dom sharp undici --all` from the Node runbook. Origin: `upgrade-node-26-lts` and `upgrade-production-dependencies`; small effort once CLI access works.
 
 ## OpenSpec Delivery Queue
 
