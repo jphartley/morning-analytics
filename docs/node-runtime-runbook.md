@@ -87,6 +87,7 @@ With real local environment variables restored in `app/.env.local`, run:
 
 ```zsh
 node --version
+npx tsc --noEmit
 npm run test
 npm run lint
 npm run build
@@ -95,7 +96,8 @@ npm run dev
 
 Open `http://localhost:3000` and perform the relevant manual smoke test. A
 successful baseline on this project is a stable Node 26 version at or above
-26.15.0, passing tests, passing lint, and a successful production build.
+26.15.0, passing TypeScript type checks, passing Vitest tests, passing lint,
+and a successful production build.
 
 From the repository root, verify the runtime-selection boundary tests without
 creating queue state:

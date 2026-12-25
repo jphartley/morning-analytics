@@ -15,9 +15,11 @@ Supabase for later review.
 
 ## Repository Layout
 
-- `app/`: Next.js application source and configuration.
-- `docs/`: Product, prompt, and research documentation.
+- `app/`: Next.js application source, Vitest 5 tests (`app/vitest.config.mts`), and configuration.
+- `docs/`: Product, prompt, runbook, and research documentation.
 - `openspec/`: Spec-driven workflow artifacts and change history.
+- `scripts/`: Local runtime helpers, admin cleanup utilities, and queue tooling.
+- `validation/`: Local integration checks for Gemini (`@google/genai`), Discord, and Midjourney.
 
 Repository control smoke test: this line verifies a small change can be committed and pushed safely.
 
@@ -128,6 +130,8 @@ Fresh Git worktrees do not share dependencies. For a clean candidate worktree:
 ```bash
 cd app
 npm ci
+npx tsc --noEmit
+npm run test
 npm run lint
 npm run build
 npm run check:lockfile-registry
@@ -148,6 +152,8 @@ The predictable path is `npm ci` inside the candidate's `app/` directory.
 ```bash
 cd app
 npm run dev
+npm run test
+npx tsc --noEmit
 npm run build
 npm run start
 npm run lint
@@ -158,7 +164,9 @@ npm run check:lockfile-registry
 ## Queue Verification Policy
 
 Queued candidates still need full app verification with `npm run lint` and
-`npm run build`. If a verification failure is caused by the candidate, fix it
+`npm run build` (run automatically by the queue script), plus `npm run test`
+and `npx tsc --noEmit` for local checks. If a verification failure is caused by
+the candidate, fix it
 inside the candidate. If the failure is unrelated baseline debt that predates
 the candidate, stop and report it separately; include unrelated cleanup only
 after explicit approval or in a dedicated hygiene change.

@@ -14,6 +14,8 @@ Specs and change artifacts are in `openspec/` (`specs/`, `changes/`, `changes/ar
 From `app/` (latest stable Node 26.x Active LTS, minimum 26.15.0; see `.nvmrc`):
 - `npm install`
 - `npm run dev` (localhost:3000)
+- `npm run test` (Vitest 5 unit and component suite, configured in `app/vitest.config.mts`)
+- `npx tsc --noEmit` (TypeScript 6 type check)
 - `npm run build`
 - `npm run start`
 - `npm run lint`
@@ -84,10 +86,10 @@ Reference docs:
 - `docs/image-generation-architecture.md` (Midjourney/Discord failure conclusions, rejected approaches, and recommended direct-provider job architecture)
 
 ## Coding Style & Naming Conventions
-Use strict TypeScript (`app/tsconfig.json`). Follow existing style: 2-space indentation, semicolons, double quotes, and `@/*` imports. Use PascalCase for component files, camelCase for functions/variables, and descriptive kebab-case names for non-component files. Use design-token Tailwind classes (`bg-page`, `text-ink`, `border-outline`) instead of hardcoded color utilities.
+Use strict TypeScript (`app/tsconfig.json`, TypeScript `~6.0.0` held `<6.1.0` for `eslint-config-next` compatibility, with explicit `"types": ["node"]`). Follow existing style: 2-space indentation, semicolons, double quotes, and `@/*` imports. Use PascalCase for component files, camelCase for functions/variables, and descriptive kebab-case names for non-component files. Use design-token Tailwind classes (`bg-page`, `text-ink`, `border-outline`) instead of hardcoded color utilities.
 
 ## Testing Guidelines
-There is no full unit/integration suite yet in `app/`. Required baseline:
+Automated tests in `app/` run with Vitest 5 (`cd app && npm run test`, configured in `app/vitest.config.mts`), alongside Node runtime boundary tests (`node --test scripts/node-runtime.test.mjs`) and an optional live Supabase integration suite (`app/lib/authorization.integration.test.ts` when `AUTH_TEST_CONFIG` is configured). There is no automated browser end-to-end (E2E) suite yet, so manual smoke testing remains required for browser flows and live Discord/Midjourney verification:
 1. analyze journal text,
 2. verify analysis renders,
 3. verify image generation path (`IMAGE_GENERATION_PROVIDER=mock|midjourney`),

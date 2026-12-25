@@ -18,9 +18,11 @@ All npm commands run from the `/app` directory:
 
 ```bash
 cd app
-npm run dev      # Start dev server at localhost:3000
-npm run build    # Production build
-npm run lint     # ESLint
+npm run dev                      # Start dev server at localhost:3000
+npm run test                     # Vitest 5 unit and component suite (app/vitest.config.mts)
+npx tsc --noEmit                 # TypeScript 6 type check
+npm run lint                     # ESLint
+npm run build                    # Production build
 npm run check:lockfile-registry  # Ensure lockfile does not leak private registry URLs
 npm run fix:lockfile-registry    # Normalize leaked lockfile URLs to registry.npmjs.org
 ```
@@ -28,12 +30,18 @@ npm run fix:lockfile-registry    # Normalize leaked lockfile URLs to registry.np
 Validation scripts (run from `/validation`):
 ```bash
 cd validation
-npm run test-prompt      # Test Gemini prompt
+npm run test-prompt      # Test Gemini prompt (uses @google/genai)
 npm run test-discord     # Test Discord connection
 npm run test-midjourney  # Test Midjourney integration
 ```
 
-Set `USE_MOCKS=true` in `/app/.env.local` for testing without API calls.
+Set `USE_AI_MOCKS=true` in `/app/.env.local` for testing without API calls.
+
+### Core Stack & Toolchain Constraints
+
+- **Runtime & framework**: Node 26 Active Long-Term Support (LTS) (`>=26.15.0 <27`), Next.js `16.5.x`, React `19.3.x`, `sharp` `0.35.x`, `discord.js` `14.x`, `dompurify` `3.5.x`, `@google/genai` `2.x`.
+- **TypeScript (`~6.0.0`)**: Held below `<6.1.0` while `eslint-config-next` / `typescript-eslint` require the TypeScript 6 compiler API. Keep `"types": ["node"]` explicitly declared in `app/tsconfig.json` (TypeScript 6 defaults `types` to `[]`).
+- **Vitest (`^5.1.2`)**: Configured in ECMAScript module (ESM) format at `app/vitest.config.mts` using `import.meta.dirname` (do not recreate CommonJS `vitest.config.ts`).
 
 ## Local vs Railway npm Registry Workflow
 
@@ -569,7 +577,7 @@ IMAGE_GENERATION_PROVIDER=midjourney
   - `gemini-2.5-flash` - Balanced, ~0.5-1s response time
 - **Rate limits**: Depends on API key tier, usually sufficient for demo use
 - **Cost**: Free tier available for testing (up to quota limits)
-- **Integration**: Via `@google/generative-ai` npm package
+- **Integration**: Via `@google/genai` npm package (used by both `/app` and `/validation`)
 - **Implementation**: `/app/lib/gemini.ts` loads persona system prompt, sends journalText to selected model
 
 ### Discord & Midjourney
