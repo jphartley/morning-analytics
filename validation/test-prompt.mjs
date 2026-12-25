@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import { readFileSync } from "fs";
 
 // Load the system prompt
@@ -17,20 +17,19 @@ become so transactional?
 `;
 
 async function testPrompt() {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.0-flash",
-    systemInstruction: systemPrompt
-  });
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
   console.log("Sending test morning pages to Gemini...\n");
   console.log("---INPUT---");
   console.log(testEntry.trim());
   console.log("\n---OUTPUT---\n");
 
-  const result = await model.generateContent(testEntry);
-  console.log(result.response.text());
+  const result = await ai.models.generateContent({
+    model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    contents: testEntry,
+    config: { systemInstruction: systemPrompt },
+  });
+  console.log(result.text);
 }
 
 testPrompt().catch(console.error);
