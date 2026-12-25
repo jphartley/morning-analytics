@@ -21,7 +21,7 @@
 
 - [x] 4.1 Run a clean `cd app && npm ci`, `npm run check:lockfile-registry`, `npm run test`, `npm run lint`, `npm run build`, and `node --test scripts/node-runtime.test.mjs` on Node `>=26.15.0`, and verify every command exits 0.
 - [x] 4.2 Start the local app (`cd app && npm run dev`) and perform the baseline manual smoke test (sign in, analyze journal text, verify image generation, verify history persistence/load), plus run the Gitleaks secret scan per `docs/gitleaks-runbook.md`, and verify all checks pass with no regressions or leaks.
-- [ ] 4.3 Push Release 1 to `origin main`, inspect the Railway Active deployment Build Logs for the actual Mise-installed Node 26 version, run the Console process verification loop from `docs/node-runtime-runbook.md` to confirm running `node` processes are `>=26.15.0`, smoke-test production, and record deployment evidence in the private operations record per `docs/publication-policy.md`.
+- [x] 4.3 Push Release 1 to `origin main`, inspect the Railway Active deployment Build Logs for the actual Mise-installed Node 26 version, run the Console process verification loop from `docs/node-runtime-runbook.md` to confirm running `node` processes are `>=26.15.0`, smoke-test production, and record deployment evidence in the private operations record per `docs/publication-policy.md`.
 
 ## Workflow follow-up
 
